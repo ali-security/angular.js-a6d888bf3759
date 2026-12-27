@@ -53,7 +53,10 @@ function adjustMatcher(matcher) {
     return matcher;
   } else if (isString(matcher)) {
     // Strings match exactly except for 2 wildcards - '*' and '**'.
-    // '*' matches any character except those from the set ':/.?&'.
+    // '*' matches any character except those from the set ':/.?&;@'.
+    // ('@' is excluded so that '*' cannot match across the userinfo and host
+    // parts of a URL, e.g. 'https://myapp-*.example.com/' vs
+    // 'https://myapp-x@evil.example.com/'.)
     // '**' matches any character (like .* in a RegExp).
     // More than 2 *'s raises an error as it's ill defined.
     if (matcher.indexOf('***') > -1) {
@@ -62,7 +65,7 @@ function adjustMatcher(matcher) {
     }
     matcher = escapeForRegexp(matcher).
                   replace(/\\\*\\\*/g, '.*').
-                  replace(/\\\*/g, '[^:/.?&;]*');
+                  replace(/\\\*/g, '[^:/.?&;@]*');
     return new RegExp('^(?:' + matcher + ')$');
   } else if (isRegExp(matcher)) {
     // The only other type of matcher allowed is a Regexp.
@@ -653,9 +656,10 @@ function $SceDelegateProvider() {
  *      being tested (substring matches are not good enough.)
  *    - There are exactly **two wildcard sequences** - `*` and `**`.  All other characters
  *      match themselves.
- *    - `*`: matches zero or more occurrences of any character other than one of the following 6
- *      characters: '`:`', '`/`', '`.`', '`?`', '`&`' and '`;`'.  It's a useful wildcard for use
- *      in a whitelist.
+ *    - `*`: matches zero or more occurrences of any character other than one of the following 7
+ *      characters: '`:`', '`/`', '`.`', '`?`', '`&`', '`;`' and '`@`'.  It's a useful wildcard for
+ *      use in a whitelist.  (Since `*` never matches '`@`', it cannot match across the userinfo
+ *      and host parts of a URL.)
  *    - `**`: matches zero or more occurrences of *any* character.  As such, it's not
  *      appropriate for use in a scheme, domain, etc. as it would match too much.  (e.g.
  *      http://**.example.com/ would match http://evil.com/?ignore=.example.com/ and that might
